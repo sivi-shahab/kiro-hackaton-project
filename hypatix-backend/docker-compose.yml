@@ -1,0 +1,153 @@
+version: '3.8'
+
+services:
+  # API Gateway
+  gateway:
+    build: ./services/gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - AUTH_SERVICE_URL=http://auth:8001
+      - AI_SERVICE_URL=http://ai-core:8002
+      - ANALYTICS_SERVICE_URL=http://analytics:8003
+      - CRM_SERVICE_URL=http://crm:8008
+      - AUDIO_AUDIT_SERVICE_URL=http://audio-audit:8009
+      - KNOWLEDGE_SERVICE_URL=http://knowledge:8007
+      - AUDIT_SERVICE_URL=http://audit:8006
+    depends_on:
+      - auth
+      - ai-core
+      - analytics
+
+  # Auth Service
+  auth:
+    build: ./services/auth
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/hypatix_auth
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # AI Core Service
+  ai-core:
+    build: ./services/ai-core
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/hypatix_ai
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # Analytics Service
+  analytics:
+    build: ./services/analytics
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/hypatix_analytics
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # Notifications Service
+  notifications:
+    build: ./services/notifications
+    ports:
+      - "8004:8004"
+    environment:
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      - rabbitmq
+
+  # Audio Audit Service
+  audio-audit:
+    build: ./services/audio-audit
+    ports:
+      - "8009:8009"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/hypatix_audio
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # CRM Service
+  crm:
+    build: ./services/crm
+    ports:
+      - "8008:8008"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/hypatix_crm
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # Knowledge Base Service
+  knowledge:
+    build: ./services/knowledge
+    ports:
+      - "8007:8007"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/hypatix_knowledge
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # Audit Service
+  audit:
+    build: ./services/audit
+    ports:
+      - "8006:8006"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/hypatix_audit
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # Files Service
+  files:
+    build: ./services/files
+    ports:
+      - "8005:8005"
+    volumes:
+      - ./storage:/app/storage
+
+  # Database
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+      - POSTGRES_DB=hypatix
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # Cache
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # Message Queue
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+
+volumes:
+  postgres_data:
